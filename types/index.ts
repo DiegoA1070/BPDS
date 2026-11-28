@@ -1,11 +1,7 @@
-export type Role = 'admin' | 'empleado';
-
 export interface User {
-  id: string;
+  username: string;
   name: string;
-  email: string;
-  role: Role;
-  tenantId: string; // ID de la tienda en el entorno SaaS
+  role: "admin" | "cajero";
 }
 
 export interface Product {
@@ -14,7 +10,6 @@ export interface Product {
   name: string;
   price: number;
   stock: number;
-  category: string;
 }
 
 export interface CartItem extends Product {
@@ -24,8 +19,8 @@ export interface CartItem extends Product {
 export interface Debt {
   id: string;
   customerName: string;
-  phone: string;
   amount: number;
   date: string;
-  status: 'pendiente' | 'pagado';
+  items: string;
+  paid: boolean;
 }

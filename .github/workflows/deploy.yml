@@ -19,13 +19,28 @@ jobs:
       - run: npm ci
       - run: npm run build
 
+      - name: Verificar carpeta out
+        run: test -d ./out
+
       - name: Credenciales de AWS
         uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          # Descomenta solo si usas token de sesión temporal:
+          # aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
           aws-region: us-east-1
 
-      - name: Subir out/ a S3
-        run: aws s3 sync ./out s3://${{ secrets.S3_BUCKET }} --delete
+      - name: Subir assets estáticos con caché larga
+        run: |
+          aws s3 sync ./out s3://${{ secrets.S3_BUCKET }} \
+            --delete \
+            --exclude "*.html" \
+            --cache-control "public,max-age=31536000,immutable"
+
+      - name: Subir HTML sin caché agresiva
+        run: |
+          aws s3 sync ./out s3://${{ secrets.S3_BUCKET }} \
+            --exclude "*" \
+            --include "*.html" \
+            --cache-control "public,max-age=0,must-revalidate"

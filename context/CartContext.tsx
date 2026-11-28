@@ -1,60 +1,94 @@
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { Product, CartItem, User, Debt } from '@/types';
+import React, { createContext, useContext, useState, useEffect } from "react";
+import { User, Product, CartItem, Debt } from "@/types";
 
-interface AppContextType {
+interface POSContextType {
   user: User | null;
-  login: (userData: User) => void;
+  login: (username: string, pin: string) => boolean;
   logout: () => void;
+  products: Product[];
+  addProduct: (product: Omit<Product, "id">) => void;
   cart: CartItem[];
   addToCart: (product: Product) => void;
-  removeFromCart: (id: string) => void;
+  removeFromCart: (productId: string) => void;
   clearCart: () => void;
-  total: number;
-  products: Product[];
-  addProduct: (product: Omit<Product, 'id'>) => void;
+  checkout: (paymentMethod: "efectivo" | "transferencia" | "fiado", customerName?: string) => void;
   debts: Debt[];
-  addDebt: (debt: Omit<Debt, 'id' | 'date' | 'status'>) => void;
-  payDebt: (id: string) => void;
+  payDebt: (debtId: string) => void;
+  isLoaded: boolean;
 }
 
-const AppContext = createContext<AppContextType | undefined>(undefined);
+const POSContext = createContext<POSContextType | undefined>(undefined);
 
 const INITIAL_PRODUCTS: Product[] = [
-  { id: '1', barcode: '7701001', name: 'Arroz Blanco 1kg', price: 4500, stock: 40, category: 'Granos' },
-  { id: '2', barcode: '7701002', name: 'Aceite Vegetal 1L', price: 11200, stock: 25, category: 'Abarrotes' },
-  { id: '3', barcode: '7701003', name: 'Leche Entera 1L', price: 4800, stock: 30, category: 'Lácteos' },
-  { id: '4', barcode: '7701004', name: 'Café Molido 500g', price: 14500, stock: 15, category: 'Bebidas' },
+  { id: "1", barcode: "7701001", name: "Arroz Diana 1kg", price: 4800, stock: 50 },
+  { id: "2", barcode: "7701002", name: "Aceite Gourmet 1L", price: 11500, stock: 30 },
+  { id: "3", barcode: "7701003", name: "Leche Entera 1L", price: 4200, stock: 40 },
 ];
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [cart, setCart] = useState<CartItem[]>([]);
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
-  const [debts, setDebts] = useState<Debt[]>([
-    { id: '1', customerName: 'Carlos Mendoza', phone: '3001234567', amount: 25000, date: '2026-11-25', status: 'pendiente' },
-  ]);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
 
+  // Cargar datos desde localStorage al iniciar en el cliente
   useEffect(() => {
-    const savedUser = localStorage.getItem('saas_pos_user');
+    const savedUser = localStorage.getItem("pos_user");
+    const savedProducts = localStorage.getItem("pos_products");
+    const savedDebts = localStorage.getItem("pos_debts");
+
     if (savedUser) setUser(JSON.parse(savedUser));
+    if (savedProducts) setProducts(JSON.parse(savedProducts));
+    if (savedDebts) setDebts(JSON.parse(savedDebts));
+    setIsLoaded(true);
   }, []);
 
-  const login = (userData: User) => {
-    setUser(userData);
-    localStorage.setItem('saas_pos_user', JSON.stringify(userData));
+  // Sincronizar cambios con localStorage
+  useEffect(() => {
+    if (!isLoaded) return;
+    localStorage.setItem("pos_products", JSON.stringify(products));
+  }, [products, isLoaded]);
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    localStorage.setItem("pos_debts", JSON.stringify(debts));
+  }, [debts, isLoaded]);
+
+  const login = (username: string, pin: string): boolean => {
+    // Credenciales estáticas locales (puedes agregar más cajeros aquí)
+    if (username.toLowerCase() === "admin" && pin === "1234") {
+      const loggedUser: User = { username: "admin", name: "Administrador", role: "admin" };
+      setUser(loggedUser);
+      localStorage.setItem("pos_user", JSON.stringify(loggedUser));
+      return true;
+    }
+    if (username.toLowerCase() === "caja1" && pin === "0000") {
+      const loggedUser: User = { username: "caja1", name: "Cajero Principal", role: "cajero" };
+      setUser(loggedUser);
+      localStorage.setItem("pos_user", JSON.stringify(loggedUser));
+      return true;
+    }
+    return false;
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem('saas_pos_user');
+    localStorage.removeItem("pos_user");
+  };
+
+  const addProduct = (newProd: Omit<Product, "id">) => {
+    setProducts((prev) => [...prev, { ...newProd, id: Date.now().toString() }]);
   };
 
   const addToCart = (product: Product) => {
+    if (product.stock <= 0) return;
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
+        if (existing.quantity >= product.stock) return prev;
         return prev.map((item) =>
           item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
         );
@@ -63,61 +97,75 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const removeFromCart = (id: string) => {
-    setCart((prev) => prev.filter((item) => item.id !== id));
+  const removeFromCart = (productId: string) => {
+    setCart((prev) => prev.filter((item) => item.id !== productId));
   };
 
   const clearCart = () => setCart([]);
 
-  const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const checkout = (
+    paymentMethod: "efectivo" | "transferencia" | "fiado",
+    customerName = "Cliente General"
+  ) => {
+    if (cart.length === 0) return;
 
-  const addProduct = (newProd: Omit<Product, 'id'>) => {
-    setProducts((prev) => [...prev, { ...newProd, id: crypto.randomUUID() }]);
+    const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+
+    // Descontar del inventario
+    setProducts((prev) =>
+      prev.map((prod) => {
+        const sold = cart.find((c) => c.id === prod.id);
+        return sold ? { ...prod, stock: Math.max(0, prod.stock - sold.quantity) } : prod;
+      })
+    );
+
+    // Si es fiado, registrar en deudas
+    if (paymentMethod === "fiado") {
+      const newDebt: Debt = {
+        id: Date.now().toString(),
+        customerName,
+        amount: total,
+        date: new Date().toLocaleDateString("es-CO"),
+        items: cart.map((i) => `${i.quantity}x ${i.name}`).join(", "),
+        paid: false,
+      };
+      setDebts((prev) => [newDebt, ...prev]);
+    }
+
+    clearCart();
   };
 
-  const addDebt = (newDebt: Omit<Debt, 'id' | 'date' | 'status'>) => {
-    setDebts((prev) => [
-      ...prev,
-      {
-        ...newDebt,
-        id: crypto.randomUUID(),
-        date: new Date().toISOString().split('T')[0],
-        status: 'pendiente',
-      },
-    ]);
-  };
-
-  const payDebt = (id: string) => {
+  const payDebt = (debtId: string) => {
     setDebts((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, status: 'pagado' } : d))
+      prev.map((d) => (d.id === debtId ? { ...d, paid: true } : d))
     );
   };
 
   return (
-    <AppContext.Provider
+    <POSContext.Provider
       value={{
         user,
         login,
         logout,
+        products,
+        addProduct,
         cart,
         addToCart,
         removeFromCart,
         clearCart,
-        total,
-        products,
-        addProduct,
+        checkout,
         debts,
-        addDebt,
         payDebt,
+        isLoaded,
       }}
     >
       {children}
-    </AppContext.Provider>
+    </POSContext.Provider>
   );
 }
 
-export const useApp = () => {
-  const context = useContext(AppContext);
-  if (!context) throw new Error('useApp debe usarse dentro de CartProvider');
+export const usePOS = () => {
+  const context = useContext(POSContext);
+  if (!context) throw new Error("usePOS debe usarse dentro de CartProvider");
   return context;
 };
