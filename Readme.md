@@ -112,34 +112,32 @@ controlpos-saas/
 
 ### Compilación manual para producción
 ```bash
-npm run build
-npm run start
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-### Despliegue en EC2 con PM2 y Nginx
-En la instancia **Amazon EC2**, la aplicación se ejecuta de forma persistente mediante **PM2** en el puerto interno `3000`, mientras **apache** actúa como proxy inverso exponiendo el servicio de manera segura bajo el dominio personalizado:
-```bash
-npm install
-npm run build
-pm2 restart controlpos || pm2 start npm --name "controlpos" -- start
-```
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-### Despliegue Automatizado CI/CD (GitHub Actions)
-Cada integración aprobada mediante *Pull Request* hacia la rama `main` ejecuta el flujo definido en `.github/workflows/deploy.yml`:
-1. Instala dependencias (`npm ci`) y compila el proyecto (`npm run build`).
-2. Autentica las credenciales de AWS en `us-east-1`.
-3. Sincroniza los archivos estáticos en el *bucket* de **Amazon S3**.
-4. Actualiza y reinicia el servicio en la instancia **Amazon EC2**.
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
----
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## 📸 Evidencias de Funcionamiento
+## Learn More
 
-| Inicio de sesión | Caja POS |
-| :---: | :---: |
-| ![Inicio de sesión](docs/screenshots/login.png) | ![Caja POS](docs/screenshots/caja-pos.png) |
+To learn more about Next.js, take a look at the following resources:
 
-## 📚 Recursos Adicionales
-- [Documentación Oficial de Next.js (App Router)](https://nextjs.org/docs)
-- [Documentación de Amazon EC2](https://docs.aws.amazon.com/ec2/)
-- [Documentación de Amazon S3](https://docs.aws.amazon.com/s3/)
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
