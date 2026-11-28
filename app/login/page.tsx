@@ -1,86 +1,93 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useApp } from '@/context/CartContext';
 
 export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const { login } = useApp();
   const router = useRouter();
-  const [username, setUsername] = useState("admin");
-  const [password, setPassword] = useState("1234");
-  const [error, setError] = useState("");
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (
-      (username === "admin" && password === "1234") ||
-      (username === "caja1" && password === "1234")
-    ) {
-      localStorage.setItem(
-        "bpds_session",
-        JSON.stringify({
-          username,
-          role: username === "admin" ? "admin" : "cajero",
-        })
-      );
-      router.push("/pos/");
-    } else {
-      setError("Credenciales inválidas. Usa admin / 1234");
+    setError('');
+
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      setError(data.error || 'Error al iniciar sesión');
+      return;
     }
+
+    login(data.user);
+    router.push('/pos');
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-900 px-4">
-      <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
-        <div className="text-center mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">BPDS POS</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Ingresa tus credenciales para abrir caja
-          </p>
+    <div className="min-h-[80vh] flex items-center justify-center">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white p-8 rounded-xl shadow-md border border-slate-200 w-full max-w-md space-y-5"
+      >
+        <div className="text-center">
+          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">
+            ControlPOS SaaS
+          </span>
+          <h1 className="text-2xl font-bold text-slate-900 mt-1">Ingreso al Sistema</h1>
+          <p className="text-sm text-slate-500 mt-1">Acceso para Administradores y Empleados</p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Usuario
-            </label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-              required
-            />
+        {error && (
+          <div className="bg-rose-50 text-rose-600 text-sm p-3 rounded border border-rose-200">
+            {error}
           </div>
+        )}
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">
-              Contraseña / PIN
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-              required
-            />
-          </div>
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Correo</label>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="admin@tienda.com o cajero@tienda.com"
+            className="w-full border rounded-lg px-3 py-2 text-sm"
+          />
+        </div>
 
-          {error && (
-            <p className="text-sm text-red-600 bg-red-50 p-2 rounded">{error}</p>
-          )}
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+          <input
+            type="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+            className="w-full border rounded-lg px-3 py-2 text-sm"
+          />
+        </div>
 
-          <button
-            type="submit"
-            className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg transition"
-          >
-            Iniciar Sesión
-          </button>
-        </form>
+        <button
+          type="submit"
+          className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg transition"
+        >
+          Iniciar Sesión
+        </button>
 
-        <p className="text-xs text-center text-slate-400 mt-6">
-          Demo: usuario <strong>admin</strong> | clave <strong>1234</strong>
-        </p>
-      </div>
+        <div className="text-xs text-slate-400 bg-slate-50 p-3 rounded space-y-1">
+          <p><strong>Admin:</strong> admin@tienda.com / admin123</p>
+          <p><strong>Empleado:</strong> cajero@tienda.com / cajero123</p>
+        </div>
+      </form>
     </div>
   );
 }

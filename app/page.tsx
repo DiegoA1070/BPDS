@@ -1,23 +1,20 @@
-"use client";
+'use client';
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useApp } from '@/context/CartContext';
 
 export default function HomePage() {
+  const { user } = useApp();
   const router = useRouter();
 
   useEffect(() => {
-    const session = localStorage.getItem("bpds_session");
-    if (session) {
-      router.replace("/pos/");
+    if (user) {
+      router.push('/pos');
     } else {
-      router.replace("/login/");
+      router.push('/login');
     }
-  }, [router]);
+  }, [user, router]);
 
-  return (
-    <div className="flex items-center justify-center h-screen text-slate-500">
-      Cargando BPDS POS...
-    </div>
-  );
+  return <div className="text-center py-20 text-slate-500">Cargando sistema...</div>;
 }
