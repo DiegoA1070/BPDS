@@ -1,24 +1,20 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import { CartProvider } from "@/context/CartContext";
-import Navbar from "@/components/Navbar";
+import type { Metadata } from 'next';
+import './globals.css';
+import { CartProvider } from '@/context/CartContext';
+import Navbar from '@/components/Navbar';
 
 export const metadata: Metadata = {
-  title: "BPDS - Sistema Punto de Venta",
-  description: "Sistema POS estático desplegado en S3",
+  title: 'ControlPOS — Punto de Venta SaaS en AWS',
+  description: 'Gestión de ventas, inventario y fiados en la nube',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body className="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+      <body>
         <CartProvider>
           <Navbar />
-          <main className="flex-1">{children}</main>
+          <main className="max-w-7xl mx-auto p-6">{children}</main>
         </CartProvider>
       </body>
     </html>
