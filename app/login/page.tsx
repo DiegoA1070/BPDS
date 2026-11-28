@@ -1,92 +1,71 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useApp } from '@/context/CartContext';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { usePOS } from "@/context/CartContext";
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const { login } = useApp();
+  const [username, setUsername] = useState("");
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState("");
+  const { login, user, isLoaded } = usePOS();
   const router = useRouter();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      setError(data.error || 'Error al iniciar sesión');
-      return;
+  useEffect(() => {
+    if (isLoaded && user) {
+      router.replace("/pos/");
     }
+  }, [user, isLoaded, router]);
 
-    login(data.user);
-    router.push('/pos');
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (login(username, pin)) {
+      router.push("/pos/");
+    } else {
+      setError("Usuario o PIN incorrecto");
+    }
   };
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center">
       <form
         onSubmit={handleSubmit}
-        className="bg-white p-8 rounded-xl shadow-md border border-slate-200 w-full max-w-md space-y-5"
+        className="bg-white p-8 rounded-xl shadow-md w-full max-w-sm space-y-4"
       >
-        <div className="text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-emerald-600">
-            ControlPOS SaaS
-          </span>
-          <h1 className="text-2xl font-bold text-slate-900 mt-1">Ingreso al Sistema</h1>
-          <p className="text-sm text-slate-500 mt-1">Acceso para Administradores y Empleados</p>
-        </div>
-
+        <h1 className="text-2xl font-bold text-center">Acceso POS</h1>
         {error && (
-          <div className="bg-rose-50 text-rose-600 text-sm p-3 rounded border border-rose-200">
+          <p className="bg-red-100 text-red-700 p-2 rounded text-sm text-center">
             {error}
-          </div>
+          </p>
         )}
-
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Correo</label>
+          <label className="block text-sm font-medium mb-1">Usuario</label>
           <input
-            type="email"
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="admin o caja1"
+            className="w-full border rounded-lg p-2"
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="admin@tienda.com o cajero@tienda.com"
-            className="w-full border rounded-lg px-3 py-2 text-sm"
           />
         </div>
-
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1">Contraseña</label>
+          <label className="block text-sm font-medium mb-1">PIN / Contraseña</label>
           <input
             type="password"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            placeholder="••••"
+            className="w-full border rounded-lg p-2"
             required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full border rounded-lg px-3 py-2 text-sm"
           />
         </div>
-
         <button
           type="submit"
-          className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-lg transition"
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg"
         >
-          Iniciar Sesión
+          Ingresar a Caja
         </button>
-
-        <div className="text-xs text-slate-400 bg-slate-50 p-3 rounded space-y-1">
-          <p><strong>Admin:</strong> admin@tienda.com / admin123</p>
-          <p><strong>Empleado:</strong> cajero@tienda.com / cajero123</p>
-        </div>
       </form>
     </div>
   );

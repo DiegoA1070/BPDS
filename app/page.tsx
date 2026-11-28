@@ -1,20 +1,21 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useApp } from '@/context/CartContext';
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { usePOS } from "@/context/CartContext";
 
 export default function HomePage() {
-  const { user } = useApp();
+  const { user, isLoaded } = usePOS();
   const router = useRouter();
 
   useEffect(() => {
+    if (!isLoaded) return;
     if (user) {
-      router.push('/pos');
+      router.replace("/pos/");
     } else {
-      router.push('/login');
+      router.replace("/login/");
     }
-  }, [user, router]);
+  }, [user, isLoaded, router]);
 
-  return <div className="text-center py-20 text-slate-500">Cargando sistema...</div>;
+  return <div className="p-10 text-center">Cargando sistema POS...</div>;
 }

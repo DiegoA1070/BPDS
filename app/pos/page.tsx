@@ -1,21 +1,23 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useApp } from '@/context/CartContext';
-import ProductCard from '@/components/ProductCard';
-import Cart from '@/components/Cart';
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { usePOS } from "@/context/CartContext";
+import ProductCard from "@/components/ProductCard";
+import Cart from "@/components/Cart";
 
-export default function PosPage() {
-  const { user, products, addToCart } = useApp();
-  const [search, setSearch] = useState('');
+export default function POSPage() {
+  const { user, isLoaded, products, addToCart } = usePOS();
+  const [search, setSearch] = useState("");
   const router = useRouter();
 
   useEffect(() => {
-    if (!user) router.push('/login');
-  }, [user, router]);
+    if (isLoaded && !user) {
+      router.replace("/login/");
+    }
+  }, [user, isLoaded, router]);
 
-  if (!user) return null;
+  if (!isLoaded || !user) return null;
 
   const filtered = products.filter(
     (p) =>
@@ -23,13 +25,13 @@ export default function PosPage() {
       p.barcode.includes(search)
   );
 
-  // Soporte para lector de código de barras (dispara Enter)
+  // Al escanear con lector de código de barras (envía Enter)
   const handleBarcodeEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && search.trim()) {
+    if (e.key === "Enter" && search.trim() !== "") {
       const exactMatch = products.find((p) => p.barcode === search.trim());
       if (exactMatch) {
         addToCart(exactMatch);
-        setSearch('');
+        setSearch("");
       }
     }
   };
@@ -39,22 +41,20 @@ export default function PosPage() {
       <div className="lg:col-span-2 space-y-4">
         <input
           type="text"
-          placeholder="Buscar por nombre o escanear código de barras..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={handleBarcodeEnter}
+          placeholder="Buscar producto o escanear código de barras..."
+          className="w-full p-3 border rounded-xl bg-white shadow-sm"
           autoFocus
-          className="w-full bg-white border border-slate-300 rounded-lg px-4 py-3 text-sm shadow-sm focus:outline-none focus:border-emerald-500"
         />
-
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           {filtered.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
       </div>
-
-      <div className="lg:col-span-1">
+      <div>
         <Cart />
       </div>
     </div>
