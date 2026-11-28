@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useApp } from '@/context/CartContext';
 
 export default function Cart() {
-  const { cart, removeFromCart, clearCart, total, addDebt } = useApp();
+  const { cart, removeFromCart, clearCart, totalAmount, completeSale } = useApp();
   const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'transferencia' | 'fiado'>('efectivo');
   const [customerName, setCustomerName] = useState('');
 
@@ -16,10 +16,14 @@ export default function Cart() {
         alert('Ingresa el nombre del cliente para registrar el fiado.');
         return;
       }
-      addDebt({ customerName, phone: 'Sin teléfono', amount: total });
+      completeSale('Fiado / Crédito', { customerName });
       alert(`Fiado registrado a nombre de ${customerName}`);
+    } else if (paymentMethod === 'transferencia') {
+      completeSale('Transferencia');
+      alert(`Venta completada por $${totalAmount.toLocaleString('es-CO')} (Transferencia)`);
     } else {
-      alert(`Venta completada por $${total.toLocaleString('es-CO')} (${paymentMethod})`);
+      completeSale('Efectivo', { cashReceived: totalAmount });
+      alert(`Venta completada por $${totalAmount.toLocaleString('es-CO')} (Efectivo)`);
     }
 
     clearCart();
@@ -34,20 +38,20 @@ export default function Cart() {
         {cart.length === 0 ? (
           <p className="text-sm text-slate-400 text-center py-8">No hay productos en el carrito</p>
         ) : (
-          cart.map((item) => (
-            <div key={item.id} className="flex items-center justify-between text-sm border-b pb-2">
+          cart.map(({ product, quantity }) => (
+            <div key={product.id} className="flex items-center justify-between text-sm border-b pb-2">
               <div>
-                <p className="font-medium text-slate-800">{item.name}</p>
+                <p className="font-medium text-slate-800">{product.name}</p>
                 <p className="text-xs text-slate-500">
-                  {item.quantity} x ${item.price.toLocaleString('es-CO')}
+                  {quantity} x ${product.price.toLocaleString('es-CO')}
                 </p>
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-semibold">
-                  ${(item.price * item.quantity).toLocaleString('es-CO')}
+                  ${(product.price * quantity).toLocaleString('es-CO')}
                 </span>
                 <button
-                  onClick={() => removeFromCart(item.id)}
+                  onClick={() => removeFromCart(product.id)}
                   className="text-rose-500 hover:text-rose-700 font-bold"
                 >
                   ×
@@ -61,12 +65,12 @@ export default function Cart() {
       <div className="border-t pt-4 space-y-3">
         <div className="flex justify-between text-lg font-bold text-slate-900">
           <span>Total:</span>
-          <span>${total.toLocaleString('es-CO')}</span>
+          <span>${totalAmount.toLocaleString('es-CO')}</span>
         </div>
 
         <select
           value={paymentMethod}
-          onChange={(e) => setPaymentMethod(e.target.value as any)}
+          onChange={(e) => setPaymentMethod(e.target.value as 'efectivo' | 'transferencia' | 'fiado')}
           className="w-full border rounded-md p-2 text-sm bg-slate-50"
         >
           <option value="efectivo">Efectivo</option>

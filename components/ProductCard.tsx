@@ -5,11 +5,16 @@ import { useApp } from '@/context/CartContext';
 
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart } = useApp();
+  const outOfStock = product.stock <= 0;
 
   return (
     <div
-      onClick={() => addToCart(product)}
-      className="bg-white border border-slate-200 rounded-lg p-4 shadow-sm hover:shadow-md hover:border-emerald-500 cursor-pointer transition flex flex-col justify-between"
+      onClick={() => !outOfStock && addToCart(product)}
+      className={`bg-white border rounded-lg p-4 shadow-sm transition flex flex-col justify-between ${
+        outOfStock
+          ? 'border-slate-200 opacity-60 cursor-not-allowed'
+          : 'border-slate-200 hover:shadow-md hover:border-emerald-500 cursor-pointer'
+      }`}
     >
       <div>
         <span className="text-xs text-slate-400 font-mono">{product.barcode}</span>
