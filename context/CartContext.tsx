@@ -250,3 +250,5 @@ export function useCart() {
   if (!context) throw new Error("useCart debe usarse dentro de CartProvider");
   return context;
 }
+
+export const useApp = useCart;
